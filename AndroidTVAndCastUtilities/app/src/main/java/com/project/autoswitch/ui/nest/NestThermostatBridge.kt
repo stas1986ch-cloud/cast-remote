@@ -307,6 +307,9 @@ object NestThermostatBridge {
     }
 
     suspend fun fetchThermostats(context: Context): Pair<List<ThermostatSnapshot>, String?> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            return emptyList<ThermostatSnapshot>() to "Google Home SDK requires Android 8.1 (API 27) or higher."
+        }
         return try {
             val hc = GoogleHomePowerBridge.getOrCreateClient(context)
             val perm = withTimeout(8_000) {
@@ -361,6 +364,10 @@ object NestThermostatBridge {
         forceReconsent: Boolean = false,
         onResult: (List<ThermostatSnapshot>, String?) -> Unit
     ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            activity.runOnUiThread { onResult(emptyList(), "Google Home SDK requires Android 8.1 (API 27) or higher.") }
+            return
+        }
         activity.lifecycleScope.launch(Dispatchers.IO + errHandler) {
             try {
                 val hc = GoogleHomePowerBridge.getOrCreateClient(activity)

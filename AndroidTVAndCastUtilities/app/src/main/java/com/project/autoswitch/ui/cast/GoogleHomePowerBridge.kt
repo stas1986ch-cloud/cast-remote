@@ -9,7 +9,9 @@ package com.project.autoswitch.ui.cast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
 import com.google.home.ConsentScreenOptions
 import com.google.home.DeviceType
@@ -222,6 +224,7 @@ object GoogleHomePowerBridge {
         return list
     }
 
+    @RequiresApi(Build.VERSION_CODES.O_MR1)
     @Synchronized
     internal fun getOrCreateClient(context: Context): HomeClient {
         sharedClient?.let { return it }
@@ -241,6 +244,10 @@ object GoogleHomePowerBridge {
     @Synchronized
     fun registerActivity(activity: ComponentActivity) {
         installCrashCapture(activity)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            logDiag(activity, "HomeClient skipped: requires Android 8.1+ (API 27)")
+            return
+        }
         try {
             val hc = getOrCreateClient(activity)
             hc.registerActivityResultCallerForPermissions(activity)
@@ -343,6 +350,7 @@ object GoogleHomePowerBridge {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O_MR1)
     private suspend fun awaitPermissionState(activity: ComponentActivity, hc: HomeClient): PermissionsState? {
         val firstTry = try {
             withTimeoutOrNull(22_000) {
@@ -360,6 +368,7 @@ object GoogleHomePowerBridge {
         } catch (_: Throwable) { null }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O_MR1)
     internal suspend fun requestConsentIfNeeded(
         activity: ComponentActivity,
         hc: HomeClient,
@@ -417,6 +426,7 @@ object GoogleHomePowerBridge {
     @JvmStatic
     fun shouldAutoPromptThisSession(): Boolean = autoPromptedSession.compareAndSet(false, true)
 
+    @RequiresApi(Build.VERSION_CODES.O_MR1)
     private suspend fun collectSnapshotsFromClient(activity: ComponentActivity, hc: HomeClient): ArrayList<HomeDeviceSnapshot> {
         val structures = withTimeout(12_000) { hc.structures().first() }
         val snapshots = ArrayList<HomeDeviceSnapshot>()
@@ -533,6 +543,10 @@ object GoogleHomePowerBridge {
         forceReconsent: Boolean,
         callback: HomeSyncCallback
     ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            callback.onSynced(emptyList(), "Google Home SDK requires Android 8.1 (API 27) or higher.")
+            return
+        }
         if (!forceReconsent && !syncInFlight.compareAndSet(false, true)) {
             if (latestSnapshots.isNotEmpty()) {
                 callback.onSynced(ArrayList(latestSnapshots), null)
@@ -698,6 +712,10 @@ object GoogleHomePowerBridge {
 
     @JvmStatic
     fun setPower(activity: ComponentActivity, homeKeyOrId: String, deviceName: String, turnOn: Boolean, callback: PowerCallback) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            callback.onResult(false, "Google Home SDK requires Android 8.1 (API 27) or higher.")
+            return
+        }
         activity.lifecycleScope.launch(Dispatchers.IO + homeCoroutineHandler) {
             try {
                 val hc = getOrCreateClient(activity)
@@ -771,6 +789,9 @@ object GoogleHomePowerBridge {
      */
     @JvmStatic
     suspend fun powerOffFromBackground(context: Context, homeKey: String, deviceName: String): Pair<Boolean, String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            return false to "Google Home SDK requires Android 8.1 (API 27) or higher."
+        }
         return try {
             val hc = getOrCreateClient(context)
             val perm = withTimeout(8_000) {
