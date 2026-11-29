@@ -45,8 +45,8 @@ import com.google.android.gms.ads.MobileAds;
 public class SplashActivity extends AppCompatActivity {
     private static final String TAG = "SplashActivity";
 
-    // Google AdMob Official Test Banner ID (Replace with production Ad Unit ID before release)
-    private static final String TEST_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111";
+    // Injected via BuildConfig: Google test ID on debug, production ID from keystore.properties/env on release
+    private static final String SPLASH_AD_UNIT_ID = BuildConfig.ADMOB_SPLASH_AD_UNIT_ID;
 
     private FrameLayout adContainer;
     private TextView adCountdown;
@@ -117,7 +117,7 @@ public class SplashActivity extends AppCompatActivity {
         adContainer.setAlpha(0f);
 
         adView = new AdView(this);
-        adView.setAdUnitId(TEST_AD_UNIT_ID);
+        adView.setAdUnitId(SPLASH_AD_UNIT_ID);
         adView.setAdSize(AdSize.MEDIUM_RECTANGLE);
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(

@@ -27,10 +27,10 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.ProjectAutoSwitch">
 
-        <!-- Google AdMob Application ID (Test ID: replace with your production ID before publishing) -->
+        <!-- Google AdMob Application ID (injected via manifestPlaceholders: test ID in debug, prod ID in release) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
 
         <activity
             android:name="com.project.autoswitch.ui.SplashActivity"

@@ -17,20 +17,32 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-fun signingProp(propKey: String, envKey: String): String? =
+fun secretProp(propKey: String, envKey: String): String? =
     keystoreProperties.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: (project.findProperty(propKey) as? String)?.takeIf { it.isNotBlank() }
         ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
 
-val releaseStoreFilePath = signingProp("storeFile", "RELEASE_STORE_FILE")
-val releaseStorePassword = signingProp("storePassword", "RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = signingProp("keyAlias", "RELEASE_KEY_ALIAS")
-val releaseKeyPassword = signingProp("keyPassword", "RELEASE_KEY_PASSWORD")
+val releaseStoreFilePath = secretProp("storeFile", "RELEASE_STORE_FILE")
+val releaseStorePassword = secretProp("storePassword", "RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = secretProp("keyAlias", "RELEASE_KEY_ALIAS")
+val releaseKeyPassword = secretProp("keyPassword", "RELEASE_KEY_PASSWORD")
 val releaseStoreFile = releaseStoreFilePath?.let { rootProject.file(it) }
 val hasReleaseSigning = releaseStoreFile != null &&
     releaseStoreFile.isFile &&
     !releaseStorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
+
+// Google AdMob official test IDs (used for debug builds only)
+val debugAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val debugAdMobSplashAdUnitId = "ca-app-pub-3940256099942544/6300978111"
+
+// TODO: Set your real production AdMob IDs in git-ignored keystore.properties (admobAppId / admobSplashAdUnitId),
+// local gradle.properties, or CI secrets (ADMOB_APP_ID / ADMOB_SPLASH_AD_UNIT_ID) before publishing to Play.
+val releaseAdMobAppId = secretProp("admobAppId", "ADMOB_APP_ID")
+    ?: "ca-app-pub-0000000000000000~0000000000" // TODO: replace with real AdMob App ID
+val releaseAdMobSplashAdUnitId = secretProp("admobSplashAdUnitId", "ADMOB_SPLASH_AD_UNIT_ID")
+    ?: "ca-app-pub-0000000000000000/0000000000" // TODO: replace with real AdMob Splash Ad Unit ID
 
 android {
     namespace = "com.project.autoswitch.ui"
@@ -57,11 +69,21 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = debugAdMobAppId
+            buildConfigField("String", "ADMOB_SPLASH_AD_UNIT_ID", "\"$debugAdMobSplashAdUnitId\"")
+        }
         release {
             isMinifyEnabled = false
             // Never sign release builds with the debug keystore; sign only when release credentials are configured.
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
+            manifestPlaceholders["admobAppId"] = releaseAdMobAppId
+            buildConfigField("String", "ADMOB_SPLASH_AD_UNIT_ID", "\"$releaseAdMobSplashAdUnitId\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
