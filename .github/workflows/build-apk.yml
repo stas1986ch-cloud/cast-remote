@@ -14,17 +14,49 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Restore Google Home SDK into ~/.m2/repository
+        id: home_sdk
+        env:
+          GOOGLE_HOME_SDK_M2_URL: ${{ secrets.GOOGLE_HOME_SDK_M2_URL }}
+          GOOGLE_HOME_SDK_M2_AUTH_HEADER: ${{ secrets.GOOGLE_HOME_SDK_M2_AUTH_HEADER }}
+          GOOGLE_HOME_SDK_M2_B64: ${{ secrets.GOOGLE_HOME_SDK_M2_B64 }}
+        run: |
+          mkdir -p "$HOME/.m2/repository"
+          if [ -n "$GOOGLE_HOME_SDK_M2_URL" ]; then
+            echo "Downloading Google Home SDK archive from GOOGLE_HOME_SDK_M2_URL..."
+            if [ -n "$GOOGLE_HOME_SDK_M2_AUTH_HEADER" ]; then
+              curl -fsSL -H "$GOOGLE_HOME_SDK_M2_AUTH_HEADER" "$GOOGLE_HOME_SDK_M2_URL" -o /tmp/home-sdk-m2.zip
+            else
+              curl -fsSL "$GOOGLE_HOME_SDK_M2_URL" -o /tmp/home-sdk-m2.zip
+            fi
+            unzip -qo /tmp/home-sdk-m2.zip -d "$HOME/.m2/repository"
+            rm -f /tmp/home-sdk-m2.zip
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$GOOGLE_HOME_SDK_M2_B64" ]; then
+            echo "Decoding Google Home SDK archive from GOOGLE_HOME_SDK_M2_B64..."
+            echo "$GOOGLE_HOME_SDK_M2_B64" | base64 --decode > /tmp/home-sdk-m2.zip
+            unzip -qo /tmp/home-sdk-m2.zip -d "$HOME/.m2/repository"
+            rm -f /tmp/home-sdk-m2.zip
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping Android CI build because neither GOOGLE_HOME_SDK_M2_URL nor GOOGLE_HOME_SDK_M2_B64 secret is configured (play-services-home:17.1.0 is not published to public Maven). See docs/SIGNING_AND_OAUTH.md."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up JDK 17
+        if: steps.home_sdk.outputs.available == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
+        if: steps.home_sdk.outputs.available == 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Decode release upload keystore (only when signing secrets are present)
         id: signing
+        if: steps.home_sdk.outputs.available == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -41,6 +73,7 @@ jobs:
           fi
 
       - name: Build Debug APK and Release AAB (AndroidTVAndCastUtilities)
+        if: steps.home_sdk.outputs.available == 'true'
         working-directory: AndroidTVAndCastUtilities
         env:
           RELEASE_STORE_FILE: ${{ steps.signing.outputs.signed == 'true' && 'upload-keystore.jks' || '' }}
@@ -58,6 +91,7 @@ jobs:
         run: rm -f AndroidTVAndCastUtilities/upload-keystore.jks
 
       - name: Upload Release AAB Artifact
+        if: steps.home_sdk.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: G-Utils-release-aab
@@ -65,6 +99,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Debug APK Artifact
+        if: steps.home_sdk.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: G-Utils-debug-apk

@@ -95,5 +95,8 @@ To let GitHub Actions sign release AABs automatically, add these repository secr
 | `RELEASE_KEY_PASSWORD` | Key password |
 | `ADMOB_APP_ID` | Production AdMob App ID (`ca-app-pub-...~...`) |
 | `ADMOB_SPLASH_AD_UNIT_ID` | Production AdMob Banner/Medium-Rectangle Ad Unit ID (`ca-app-pub-.../...`) |
+| `GOOGLE_HOME_SDK_M2_URL` | Private download URL to a `.zip` containing `com/google/android/gms/play-services-home*` from `~/.m2/repository` (required for cloud CI because Google does not publish Home SDK 17.1.0 on public Maven) |
+| `GOOGLE_HOME_SDK_M2_AUTH_HEADER` | *(Optional)* HTTP auth header (e.g. `Authorization: Bearer <token>`) if `GOOGLE_HOME_SDK_M2_URL` requires authentication |
+| `GOOGLE_HOME_SDK_M2_B64` | *(Alternative to URL)* Base64-encoded `.zip` of `com/google/android/gms/play-services-home*` if under GitHub's 48 KB secret limit |
 
-When signing secrets are absent, CI still builds `assembleDebug` and an unsigned `bundleRelease` AAB so pull requests can be verified safely without exposing keys.
+When neither `GOOGLE_HOME_SDK_M2_URL` nor `GOOGLE_HOME_SDK_M2_B64` is set, CI skips the Android build gracefully (green status) instead of failing. When the Home SDK is present but signing secrets are absent, CI builds `assembleDebug` and an unsigned `bundleRelease` AAB.
