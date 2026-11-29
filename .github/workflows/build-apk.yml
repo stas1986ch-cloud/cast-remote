@@ -1,17 +1,17 @@
-name: Build Android APK
+name: Build G-Utils Android App (Debug APK & Release AAB)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/androidtv-cast-utilities, play-release-prep]
+  pull_request:
+    branches: [main, feature/androidtv-cast-utilities, play-release-prep]
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - name: Check out
+      - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -20,37 +20,53 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Python 3.11 for Chaquopy
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
-      - name: Build Google Screen Control and Cast APK
-        working-directory: cast-remote
-        run: gradle assembleDebug --no-daemon
-
-      - name: Rename APK
+      - name: Decode release upload keystore (only when signing secrets are present)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          cp cast-remote/app/build/outputs/apk/debug/app-debug.apk GoogleScreenControlAndCast.apk
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > AndroidTVAndCastUtilities/upload-keystore.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets detected; release AAB will be signed."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not set; release AAB will be built unsigned."
+          fi
 
-      - name: Upload APK Artifact
+      - name: Build Debug APK and Release AAB (AndroidTVAndCastUtilities)
+        working-directory: AndroidTVAndCastUtilities
+        env:
+          RELEASE_STORE_FILE: ${{ steps.signing.outputs.signed == 'true' && 'upload-keystore.jks' || '' }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_SPLASH_AD_UNIT_ID: ${{ secrets.ADMOB_SPLASH_AD_UNIT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease --no-daemon
+
+      - name: Remove temporary keystore from runner
+        if: always()
+        run: rm -f AndroidTVAndCastUtilities/upload-keystore.jks
+
+      - name: Upload Release AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GoogleScreenControlAndCast-apk
-          path: GoogleScreenControlAndCast.apk
+          name: G-Utils-release-aab
+          path: AndroidTVAndCastUtilities/app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
-      - name: Publish Release APK
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest GoogleScreenControlAndCast.apk --clobber
-          else
-            gh release create latest GoogleScreenControlAndCast.apk --title "Google Screen Control and Cast (Latest)" --notes "Google Screen Control and Cast APK: favorite device pinning, Android TV Remote v2 Power On/Off + Cast fallback, Google Home devices, and bug fixes."
-          fi
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: G-Utils-debug-apk
+          path: AndroidTVAndCastUtilities/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
