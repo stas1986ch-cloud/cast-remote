@@ -12,9 +12,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,10 +48,19 @@ class NestMonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
 
+    private fun startDataSyncForeground(message: String) {
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIF_ID, buildStatusNotification(message), fgsType)
+    }
+
     override fun onCreate() {
         super.onCreate()
         ensureStatusChannel()
-        startForeground(NOTIF_ID, buildStatusNotification("Monitoring Nest thermostats..."))
+        startDataSyncForeground("Monitoring Nest thermostats...")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -58,12 +69,15 @@ class NestMonitorService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(
-            NOTIF_ID,
-            buildStatusNotification("Watching ±${rules.deltaDegreesF}°F or ≤${rules.minTempF}°F (every ${rules.pollIntervalMin}m)")
-        )
+        startDataSyncForeground("Watching ±${rules.deltaDegreesF}°F or ≤${rules.minTempF}°F (every ${rules.pollIntervalMin}m)")
         startPollingLoop()
         return START_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15/16 enforces a 6-hour timeout on dataSync foreground services; stop cleanly instead of crashing.
+        pollJob?.cancel()
+        stopSelf(startId)
     }
 
     private fun startPollingLoop() {

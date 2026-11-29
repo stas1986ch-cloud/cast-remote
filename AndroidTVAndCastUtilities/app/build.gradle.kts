@@ -34,14 +34,14 @@ val hasReleaseSigning = releaseStoreFile != null &&
 
 android {
     namespace = "com.project.autoswitch.ui"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.stas.castremote"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 40
-        versionName = "3.9"
+        targetSdk = 36
+        versionCode = 41
+        versionName = "4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -96,8 +96,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.play.services.ads)
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
-    implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("com.google.android.gms:play-services-home:17.1.0")
     implementation("com.google.android.gms:play-services-home-types:17.1.0")
