@@ -1,15 +1,18 @@
+/**
+ * @file HdmiSettingsActivity.java
+ * @summary HDMI Auto-Boot input selector for Android TV devices.
+ * @description Lists available HDMI inputs from TvInputManager, persists the armed input in SharedPreferences, and prompts the user to restart the TV manually without invoking system-only reboot permissions.
+ * @testing Validated via Gradle lint, assembleDebug, and bundleRelease compilation.
+ */
 package com.project.autoswitch.ui;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import android.os.Bundle;
-import android.os.PowerManager;
-import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -19,8 +22,6 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.io.DataOutputStream;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -114,74 +115,20 @@ public class HdmiSettingsActivity extends AppCompatActivity {
                         Toast.makeText(HdmiSettingsActivity.this, "ARMED FOR " + displayName, Toast.LENGTH_SHORT).show();
                     }
                     editor.apply();
-
-                    // Reboot logic
-                    if (isDeviceRooted()) {
-                        Toast.makeText(HdmiSettingsActivity.this, "ROOT DETECTED. REBOOTING...", Toast.LENGTH_LONG).show();
-                        v.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                performReboot();
-                            }
-                        }, 1500);
-                    } else {
-                        showManualRestartDialog();
-                    }
+                    showManualRestartDialog();
                 }
             }
         });
     }
 
-    private boolean isDeviceRooted() {
-        String[] paths = {"/system/app/Superuser.apk", "/sbin/su", "/system/bin/su", "/system/xbin/su", "/data/local/xbin/su", "/data/local/bin/su", "/system/sd/xbin/su", "/system/bin/failsafe/su", "/data/local/su", "/su/bin/su"};
-        for (String path : paths) { if (new File(path).exists()) return true; }
-        return false;
-    }
-
     private void showManualRestartDialog() {
         new AlertDialog.Builder(this)
             .setTitle("Configuration Applied")
-            .setMessage("Restart the device to check auto switch works")
+            .setMessage("Restart the device to verify HDMI auto-switch on boot.")
             .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface dialog, int which) { dialog.dismiss(); }
             })
             .setIcon(android.R.drawable.ic_dialog_info)
             .show();
-    }
-
-    private void performReboot() {
-        Log.d(TAG, "Initiating reboot sequence...");
-        if (tryRootReboot()) return;
-        try {
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (pm != null) { pm.reboot(null); return; }
-        } catch (Exception e) { Log.e(TAG, "PowerManager reboot failed: " + e.getMessage()); }
-        try {
-            Intent intent = new Intent(Intent.ACTION_REBOOT);
-            intent.putExtra("nowait", 1);
-            intent.putExtra("nowait", 1);
-            intent.putExtra("interval", 1);
-            intent.putExtra("window", 0);
-            sendBroadcast(intent);
-        } catch (SecurityException e) { showManualRestartDialog(); }
-        catch (Exception e) { Log.e(TAG, "Intent reboot failed: " + e.getMessage()); }
-    }
-
-    private boolean tryRootReboot() {
-        Process process = null;
-        DataOutputStream os = null;
-        try {
-            process = Runtime.getRuntime().exec("su");
-            os = new DataOutputStream(process.getOutputStream());
-            os.writeBytes("reboot\n");
-            os.flush();
-            os.writeBytes("exit\n");
-            os.flush();
-            process.waitFor();
-            return true;
-        } catch (Exception e) { return false;
-        } finally {
-            try { if (os != null) os.close(); if (process != null) process.destroy(); } catch (Exception ignored) {}
-        }
     }
 }

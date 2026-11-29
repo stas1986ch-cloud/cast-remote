@@ -98,7 +98,7 @@
                 android:background="@drawable/button_selector"
                 android:clickable="true"
                 android:focusable="true"
-                android:text="APPLY AND RESTART"
+                android:text="APPLY"
                 android:textColor="@color/button_text_selector"
                 android:textSize="16sp"
                 android:textStyle="bold" />
