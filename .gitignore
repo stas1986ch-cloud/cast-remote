@@ -10,3 +10,8 @@ Info.plist
 xcuserdata/
 .DS_Store
 *.moved-aside
+
+# Android signing keystores & secrets
+*.jks
+*.keystore
+keystore.properties
