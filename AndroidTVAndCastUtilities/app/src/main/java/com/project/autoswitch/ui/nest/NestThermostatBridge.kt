@@ -33,9 +33,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -312,8 +314,19 @@ object NestThermostatBridge {
         }
         return try {
             val hc = GoogleHomePowerBridge.getOrCreateClient(context)
-            val perm = withTimeout(8_000) {
-                hc.hasPermissions().first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED }
+            // Cold background wakeups after app swipe-away can take 10-20s for Home SDK Play Services IPC to initialize.
+            var perm = try {
+                withTimeoutOrNull(22_000) {
+                    hc.hasPermissions().first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED }
+                }
+            } catch (_: Throwable) { null }
+            if (perm == null) {
+                delay(1_500)
+                perm = try {
+                    withTimeoutOrNull(15_000) {
+                        hc.hasPermissions().first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED }
+                    }
+                } catch (_: Throwable) { null }
             }
             if (perm != PermissionsState.GRANTED) {
                 return emptyList<ThermostatSnapshot>() to "Connect Google Home in Cast Device Controls first."

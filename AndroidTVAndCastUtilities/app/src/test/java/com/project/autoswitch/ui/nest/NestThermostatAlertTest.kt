@@ -108,4 +108,12 @@ class NestThermostatAlertTest {
         )
         assertTrue("Expected low temp alert at 61.5F <= 62.0F", events.any { it.isLowTempAlert })
     }
+
+    @Test
+    fun schedulerClampsPollIntervalBetweenOneAndSixtyMinutes() {
+        assertEquals(60_000L, NestMonitorScheduler.computeNextPollDelayMs(0))
+        assertEquals(60_000L, NestMonitorScheduler.computeNextPollDelayMs(-5))
+        assertEquals(300_000L, NestMonitorScheduler.computeNextPollDelayMs(5))
+        assertEquals(3_600_000L, NestMonitorScheduler.computeNextPollDelayMs(120))
+    }
 }

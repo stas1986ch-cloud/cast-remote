@@ -10,12 +10,15 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.view.DragEvent
@@ -585,6 +588,39 @@ class NestMonitorActivity : AppCompatActivity() {
         btnRow.addView(saveBtn)
         btnRow.addView(testBtn)
         card.addView(btnRow)
+
+        val lastBg = NestMonitorScheduler.getLastBgPollSummary(this)
+        val bgStatusTv = TextView(this).apply {
+            text = if (lastBg != null) {
+                "Background Watch: $lastBg"
+            } else if (rules.enabled) {
+                "Background Watch: Armed (Alarm + WorkManager active even when app is closed)"
+            } else {
+                "Background Watch: Paused"
+            }
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 11f
+            setPadding(0, dp(8), 0, 0)
+        }
+        card.addView(bgStatusTv)
+
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val ignoringBattery = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        if (!ignoringBattery) {
+            val batteryBtn = makePillButton("Allow Unrestricted Battery (Keep Watch Alive When Off)", "#B45309", "#FFFFFF") {
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings -> Apps -> G-Utils -> Battery -> Unrestricted", Toast.LENGTH_LONG).show()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+            card.addView(batteryBtn)
+        }
         return card
     }
 

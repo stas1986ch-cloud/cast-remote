@@ -32,16 +32,25 @@ class NestMonitorService : Service() {
         private const val NOTIF_ID = 4102
 
         fun start(context: Context) {
-            val intent = Intent(context, NestMonitorService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            val appCtx = context.applicationContext
+            // Always arm Doze-safe AlarmManager + WorkManager so Nest Watch survives swipe-away, Doze, and 6h FGS timeout.
+            NestMonitorScheduler.scheduleAll(appCtx)
+            val intent = Intent(appCtx, NestMonitorService::class.java)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    appCtx.startForegroundService(intent)
+                } else {
+                    appCtx.startService(intent)
+                }
+            } catch (_: Exception) {
+                // On Android 12+, background starts may block FGS; AlarmManager + WorkManager above still guarantee polling.
             }
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, NestMonitorService::class.java))
+            val appCtx = context.applicationContext
+            NestMonitorScheduler.cancelAll(appCtx)
+            appCtx.stopService(Intent(appCtx, NestMonitorService::class.java))
         }
     }
 
@@ -74,8 +83,15 @@ class NestMonitorService : Service() {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // User swiped the app away from Recents: ensure AlarmManager + WorkManager continue polling in background.
+        NestMonitorScheduler.scheduleAll(this)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onTimeout(startId: Int, fgsType: Int) {
-        // Android 15/16 enforces a 6-hour timeout on dataSync foreground services; stop cleanly instead of crashing.
+        // Android 15/16 enforces a 6-hour timeout on dataSync foreground services; hand off to AlarmManager + WorkManager.
+        NestMonitorScheduler.scheduleAll(this)
         pollJob?.cancel()
         stopSelf(startId)
     }
@@ -86,14 +102,13 @@ class NestMonitorService : Service() {
             while (isActive) {
                 val rules = NestThermostatBridge.loadRules(this@NestMonitorService)
                 if (!rules.enabled) {
+                    NestMonitorScheduler.cancelAll(this@NestMonitorService)
                     stopSelf()
                     break
                 }
-                val (snaps, _) = NestThermostatBridge.fetchThermostats(this@NestMonitorService)
-                if (snaps.isNotEmpty()) {
-                    NestThermostatBridge.evaluateAlerts(this@NestMonitorService, snaps, fireNotifications = true)
-                }
-                delay(rules.pollIntervalMin.coerceIn(1, 60) * 60_000L)
+                NestMonitorScheduler.runSingleBackgroundPoll(this@NestMonitorService, "ForegroundService")
+                NestMonitorScheduler.scheduleNextAlarm(this@NestMonitorService, rules.pollIntervalMin)
+                delay(NestMonitorScheduler.computeNextPollDelayMs(rules.pollIntervalMin))
             }
         }
     }
