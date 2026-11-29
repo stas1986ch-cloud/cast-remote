@@ -72,6 +72,29 @@ class NestMonitorActivity : AppCompatActivity() {
         setContentView(buildRootView())
         renderAllBlocks()
         refreshThermostats()
+        com.project.autoswitch.ui.CartoonGuideOverlay.showIfFirstTime(this, "nest_v1", buildNestGuideSteps())
+    }
+
+    private fun buildNestGuideSteps(): List<com.project.autoswitch.ui.CartoonGuideStep> = listOf(
+        com.project.autoswitch.ui.CartoonGuideStep(
+            if (blocksContainer.childCount > 0) blocksContainer.getChildAt(0) else blocksContainer,
+            "Set Your Temp Guardrails!",
+            "Pick how many degrees (±°F) or what low temp triggers a Critical Alarm Buzz! Unresolved alerts re-buzz every 15 min with Restore, OK, & Snooze 1d."
+        ),
+        com.project.autoswitch.ui.CartoonGuideStep(
+            hiddenBlocksBtn,
+            "Drag ☰, Shrink ▾ & Hide!",
+            "Hold ☰ to reorder any Nest block, tap ▾ to shrink it, or tap Hide. Tap Hidden here anytime to bring hidden blocks back."
+        ),
+        com.project.autoswitch.ui.CartoonGuideStep(
+            statusText,
+            "Track Every Change in Log!",
+            "Tap Log in the top bar (or scroll to the Change & Action Log block) to see exact timestamps, temp changes, and actions taken!"
+        )
+    )
+
+    private fun showNestCartoonGuide() {
+        com.project.autoswitch.ui.CartoonGuideOverlay.show(this, buildNestGuideSteps())
     }
 
     override fun onResume() {
@@ -192,6 +215,12 @@ class NestMonitorActivity : AppCompatActivity() {
                 marginEnd = dp(6)
             }
         }
+        val guideBtn = makeCompactPill("?", "#22304A", "#FDE047") { showNestCartoonGuide() }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(6) }
+        }
         val logBtn = makeCompactPill("Log", "#22304A", "#F59E0B") { showFullLogDialog() }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -201,6 +230,7 @@ class NestMonitorActivity : AppCompatActivity() {
         val refreshBtn = makeCompactPill("Refresh", "#0E7490", "#FFFFFF") { refreshThermostats() }
         topBar.addView(backBtn)
         topBar.addView(titleTv)
+        topBar.addView(guideBtn)
         topBar.addView(logBtn)
         topBar.addView(refreshBtn)
         root.addView(topBar)

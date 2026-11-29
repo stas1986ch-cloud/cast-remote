@@ -217,6 +217,36 @@ public class CastRemoteActivity extends AppCompatActivity {
         renderDevices();
         // Automatically prompt to authorize/reauthorize Google Home if not yet connected or 0 devices synced!
         refreshDevices(GoogleHomePowerBridge.shouldAutoPromptThisSession());
+        com.project.autoswitch.ui.CartoonGuideOverlay.showIfFirstTime(this, "cast_v1", buildCastGuideSteps());
+    }
+
+    private List<com.project.autoswitch.ui.CartoonGuideStep> buildCastGuideSteps() {
+        List<com.project.autoswitch.ui.CartoonGuideStep> steps = new ArrayList<>();
+        steps.add(new com.project.autoswitch.ui.CartoonGuideStep(
+                autoExpandSwitchContainer,
+                "Auto-Expand ON Devices!",
+                "Keep this ON so TVs currently playing or powered on stay expanded while OFF devices stay neat and compact."
+        ));
+        steps.add(new com.project.autoswitch.ui.CartoonGuideStep(
+                btnShowHiddenToggle,
+                "Hide & Restore Any Block!",
+                "Tap Hide on any TV card—or even the Control Menu—to declutter. Tap Hidden Tiles here anytime to restore them."
+        ));
+        steps.add(new com.project.autoswitch.ui.CartoonGuideStep(
+                devicesContainer.getChildCount() > 0 ? devicesContainer.getChildAt(0) : devicesContainer,
+                "Drag ☰, Cast & Mirror!",
+                "Hold ☰ to drag-and-drop containers in any order! Paste YouTube or non-DRM links, Mirror All TVs, or Power Off TVs in one tap."
+        ));
+        steps.add(new com.project.autoswitch.ui.CartoonGuideStep(
+                devicesContainer.getChildCount() > 1 ? devicesContainer.getChildAt(1) : devicesContainer,
+                "Power, Schedule & TV Keyboard!",
+                "Each Google TV card lets you toggle Power, Schedule Turn Off by date & time, save default volume, and type Netflix passwords with the D-Pad!"
+        ));
+        return steps;
+    }
+
+    private void showCastCartoonGuide() {
+        com.project.autoswitch.ui.CartoonGuideOverlay.show(this, buildCastGuideSteps());
     }
 
     @Override
@@ -824,6 +854,14 @@ public class CastRemoteActivity extends AppCompatActivity {
         title.setPadding(dp(8), 0, dp(8), 0);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         topBar.addView(title);
+
+        Button btnGuide = makeHeaderPill("?", new int[]{COL_SLATE_TOP, COL_SLATE_BOT}, Color.parseColor("#FDE047"), Color.TRANSPARENT);
+        LinearLayout.LayoutParams guideLp = new LinearLayout.LayoutParams(dp(34), dp(HEADER_PILL_HEIGHT_DP));
+        guideLp.rightMargin = dp(4);
+        btnGuide.setLayoutParams(guideLp);
+        btnGuide.setPadding(0, 0, 0, 0);
+        btnGuide.setOnClickListener(v -> showCastCartoonGuide());
+        topBar.addView(btnGuide);
 
         Button btnLog = makeHeaderPill("Log", new int[]{COL_SLATE_TOP, COL_SLATE_BOT}, COL_MUTED, Color.TRANSPARENT);
         btnLog.setOnClickListener(v -> showDiagDialog());

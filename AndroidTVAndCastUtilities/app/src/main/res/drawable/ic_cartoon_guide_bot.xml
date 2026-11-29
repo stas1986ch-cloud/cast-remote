@@ -1,0 +1,65 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- Antenna stem + glowing bobble -->
+    <path
+        android:strokeColor="#00FFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M36,15 L36,7" />
+    <path
+        android:fillColor="#F59E0B"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M36,6 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+
+    <!-- Cartoon ears -->
+    <path
+        android:fillColor="#EC4899"
+        android:strokeColor="#0A0E17"
+        android:strokeWidth="2"
+        android:pathData="M6,32 L12,32 L12,46 L6,46 Q3,46 3,43 L3,35 Q3,32 6,32 Z" />
+    <path
+        android:fillColor="#EC4899"
+        android:strokeColor="#0A0E17"
+        android:strokeWidth="2"
+        android:pathData="M60,32 L66,32 Q69,32 69,35 L69,43 Q69,46 66,46 L60,46 Z" />
+
+    <!-- Chunky cartoon robot head -->
+    <path
+        android:fillColor="#7C3AED"
+        android:strokeColor="#00FFFF"
+        android:strokeWidth="3"
+        android:pathData="M18,16 L54,16 Q62,16 62,24 L62,54 Q62,62 54,62 L18,62 Q10,62 10,54 L10,24 Q10,16 18,16 Z" />
+
+    <!-- Face visor -->
+    <path
+        android:fillColor="#0B1120"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2"
+        android:pathData="M20,24 L52,24 Q55,24 55,27 L55,44 Q55,47 52,47 L20,47 Q17,47 17,44 L17,27 Q17,24 20,24 Z" />
+
+    <!-- Big expressive cartoon eyes -->
+    <path
+        android:fillColor="#00FFFF"
+        android:pathData="M27,35 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,33 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path
+        android:fillColor="#00FFFF"
+        android:pathData="M45,35 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47,33 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+    <!-- Cheerful cartoon smile -->
+    <path
+        android:strokeColor="#10B981"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M27,53 Q36,59 45,53" />
+</vector>

@@ -94,7 +94,42 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
+        Button btnHubGuide = findViewById(R.id.btn_hub_guide);
+        if (btnHubGuide != null) {
+            btnHubGuide.setOnClickListener(v -> showHubCartoonGuide());
+        }
+
         renderHubTiles();
+        CartoonGuideOverlay.showIfFirstTime(this, "hub_v1", buildHubGuideSteps());
+    }
+
+    private List<CartoonGuideStep> buildHubGuideSteps() {
+        List<CartoonGuideStep> steps = new ArrayList<>();
+        steps.add(new CartoonGuideStep(
+                tileViews.get(TILE_CAST),
+                "Cast & TV Command Center!",
+                "Tap here to cast/mirror YouTube, power TVs on & off, schedule auto turn-off, and type Netflix passwords using your phone!"
+        ));
+        steps.add(new CartoonGuideStep(
+                tileViews.get(TILE_NEST),
+                "Nest Thermostat Watchdog!",
+                "Set custom degree-change & low-temp alerts with critical alarm buzz, 15-min reminders, and 1-tap Restore!"
+        ));
+        steps.add(new CartoonGuideStep(
+                tileViews.get(TILE_HDMI),
+                "HDMI Auto-Boot Switcher!",
+                "On Google TV / Android TV, arm your favorite HDMI input so your TV jumps straight to it on power-up."
+        ));
+        steps.add(new CartoonGuideStep(
+                btnHubHiddenTiles,
+                "Drag, Hide & Restore Tiles!",
+                "Hold any tile (or ☰) and drag to reorder! Tap Hide on any tile you don't need, and tap Hidden Tiles here anytime to bring it back."
+        ));
+        return steps;
+    }
+
+    private void showHubCartoonGuide() {
+        CartoonGuideOverlay.show(this, buildHubGuideSteps());
     }
 
     private int dp(int v) {
