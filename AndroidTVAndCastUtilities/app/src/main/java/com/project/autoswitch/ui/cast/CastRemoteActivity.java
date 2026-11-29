@@ -845,7 +845,7 @@ public class CastRemoteActivity extends AppCompatActivity {
         topBar.addView(btnBack);
 
         TextView title = new TextView(this);
-        title.setText("Google Screen Control & Cast");
+        title.setText("G-Utils");
         title.setTextColor(COL_NEON_CYAN);
         title.setTextSize(20f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3082,7 +3082,7 @@ public class CastRemoteActivity extends AppCompatActivity {
         ScrollView sv = new ScrollView(this);
         TextView tv = new TextView(this);
         String body = report.length() > 8000
-                ? ("Google Screen Control and Cast " + verLabel + "\n...\n" + report.substring(report.length() - 7900))
+                ? ("G-Utils " + verLabel + "\n...\n" + report.substring(report.length() - 7900))
                 : report;
         tv.setText(body);
         tv.setTextSize(11f);

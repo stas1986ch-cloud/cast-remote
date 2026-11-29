@@ -722,7 +722,7 @@ class NestMonitorActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         }
         val copyBtn = makePillButton("Copy", "#334155", "#FFFFFF") {
-            val full = "Google Screen Control and Cast $versionLabel\n\n" + NestThermostatBridge.formatChangeLogText(entries)
+            val full = "G-Utils $versionLabel\n\n" + NestThermostatBridge.formatChangeLogText(entries)
             GoogleHomePowerBridge.copyToClipboard(this, "Nest Change Log", full)
             Toast.makeText(this, "Change log copied.", Toast.LENGTH_SHORT).show()
         }.apply {
@@ -744,7 +744,7 @@ class NestMonitorActivity : AppCompatActivity() {
     private fun showFullLogDialog() {
         val entries = NestThermostatBridge.readChangeLog(this)
         val versionLabel = GoogleHomePowerBridge.getAppVersionLabel(this)
-        val text = "Google Screen Control and Cast $versionLabel\n\n" + NestThermostatBridge.formatChangeLogText(entries)
+        val text = "G-Utils $versionLabel\n\n" + NestThermostatBridge.formatChangeLogText(entries)
         AlertDialog.Builder(this)
             .setTitle("Nest Change Log · $versionLabel")
             .setMessage(text)

@@ -45,7 +45,7 @@
             android:gravity="center"
             android:letterSpacing="0.04"
             android:maxLines="2"
-            android:text="GOOGLE SCREEN CONTROL &amp; CAST"
+            android:text="G-UTILS"
             android:textColor="#00FFFF"
             android:textSize="24sp"
             android:textStyle="bold" />

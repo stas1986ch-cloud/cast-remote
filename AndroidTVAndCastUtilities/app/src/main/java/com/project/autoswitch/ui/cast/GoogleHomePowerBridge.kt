@@ -186,7 +186,7 @@ object GoogleHomePowerBridge {
             val f = File(context.filesDir, CRASH_FILE)
             if (f.exists()) f.readText() else "No crash recorded."
         } catch (_: Throwable) { "Could not read crash log." }
-        return "Google Screen Control and Cast $ver\nPackage: ${context.packageName}\n\n=== Diagnostic Log ===\n$diag\n\n=== Last Crash ===\n$crash"
+        return "G-Utils $ver\nPackage: ${context.packageName}\n\n=== Diagnostic Log ===\n$diag\n\n=== Last Crash ===\n$crash"
     }
 
     @JvmStatic
