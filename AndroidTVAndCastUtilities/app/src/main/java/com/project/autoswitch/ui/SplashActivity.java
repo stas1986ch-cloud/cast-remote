@@ -273,7 +273,8 @@ public class SplashActivity extends AppCompatActivity {
             }
             finish();
         } else if (returnToCaller) {
-            // Returning to existing screen after app reload ad
+            // Returning to existing screen after app reload ad; suppress immediate re-trigger on caller onResume
+            ScreenControlApp.suppressNextAdBriefly(10_000L);
             finish();
         } else {
             // Manual Launch: Route to Main Hub
