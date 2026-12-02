@@ -821,6 +821,32 @@ object NestThermostatBridge {
         }
     }
 
+    /**
+     * Returns a human-readable reason when Android will silently drop Nest alert notifications
+     * (permission denied, app notifications off, or critical channel blocked); null when delivery is possible.
+     */
+    fun getNotificationBlockReason(context: Context): String? {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return "Notification permission is denied for G-Utils"
+        }
+        if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return "Notifications are turned off for G-Utils"
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ensureAlertChannel(context)
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = nm.getNotificationChannel(CHANNEL_ALERTS)
+            if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) {
+                return "The \"Nest Thermostat Critical Alerts\" channel is blocked"
+            }
+        }
+        return null
+    }
+
     fun postAlertNotification(
         context: Context,
         id: Int,
@@ -832,6 +858,16 @@ object NestThermostatBridge {
         scheduleFollowup: Boolean = false
     ) {
         ensureAlertChannel(context)
+        val blockReason = getNotificationBlockReason(context)
+        if (blockReason != null) {
+            GoogleHomePowerBridge.logDiag(context, "Nest alert notification BLOCKED: $blockReason")
+            appendChangeLog(
+                context = context,
+                tool = thermostatName,
+                change = "$title — $body",
+                actionTaken = "Buzz only: notification blocked ($blockReason)"
+            )
+        }
         triggerCriticalBuzz(context)
         val intent = Intent(context, NestMonitorActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

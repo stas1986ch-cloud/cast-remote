@@ -102,6 +102,9 @@ class NestMonitorActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (NestThermostatBridge.loadRules(this).enabled) {
+            requestNotificationPermissionIfNeeded()
+        }
         renderAllBlocks()
     }
 
@@ -514,6 +517,45 @@ class NestMonitorActivity : AppCompatActivity() {
 
         val expanded = addBlockHeader(card, bg, "#2A3954", RULES_BLOCK_ID, "ALERT RULES & CRITICAL BUZZ", "#00FFFF")
         if (!expanded) return card
+
+        val blockReason = NestThermostatBridge.getNotificationBlockReason(this)
+        if (blockReason != null) {
+            val warn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg("#3B0D0D", "#EF4444", 10)
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+            warn.addView(TextView(this).apply {
+                text = "Alerts will buzz but NOT show on screen: $blockReason."
+                setTextColor(Color.parseColor("#FCA5A5"))
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            warn.addView(makePillButton("Fix Notification Settings", "#EF4444", "#FFFFFF") {
+                try {
+                    val i = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.parse("package:$packageName"))
+                    }
+                    startActivity(i)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Settings -> Apps -> G-Utils -> Notifications", Toast.LENGTH_LONG).show()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            })
+            card.addView(warn)
+        }
 
         val switchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
