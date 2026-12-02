@@ -296,6 +296,10 @@ public class MainActivity extends AppCompatActivity {
             card.setLayoutParams(lp);
             hubGrid.addView(card);
         }
+        if (hubGrid.getChildCount() > 0) {
+            View first = hubGrid.getChildAt(0);
+            first.post(first::requestFocus);
+        }
     }
 
     @Override

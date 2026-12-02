@@ -691,6 +691,14 @@ public class CastRemoteActivity extends AppCompatActivity {
         return sld;
     }
 
+    private boolean isTelevisionDevice() {
+        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+        if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            return true;
+        }
+        return getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK);
+    }
+
     private Button makeControlSquare(String label, int[] gradientColors, int textColor, int strokeNormal) {
         Button b = new Button(this);
         b.setText(label);
@@ -869,14 +877,19 @@ public class CastRemoteActivity extends AppCompatActivity {
         stickyHeader.addView(topBar);
 
         // Row 2 (Moved under title & clearly named): Connect / Manage Google Home Devices
+        boolean isTvDevice = isTelevisionDevice();
         Button btnManageHome = new Button(this);
-        btnManageHome.setText("\uD83C\uDFE0  Connect / Manage Google Home Devices");
+        btnManageHome.setText(isTvDevice
+                ? "\uD83C\uDFE0  Google Home (Phone/Tablet Only — Use Wi-Fi Pairing Below on TV)"
+                : "\uD83C\uDFE0  Connect / Manage Google Home Devices");
         btnManageHome.setAllCaps(false);
         btnManageHome.setTextColor(Color.WHITE);
         btnManageHome.setTextSize(12.5f);
         btnManageHome.setTypeface(Typeface.DEFAULT_BOLD);
         btnManageHome.setGravity(Gravity.CENTER);
-        btnManageHome.setBackground(gradientButtonBg(new int[]{COL_EMERALD, COL_CYAN}, Color.TRANSPARENT));
+        btnManageHome.setBackground(gradientButtonBg(
+                isTvDevice ? new int[]{COL_SLATE_TOP, COL_SLATE_BOT} : new int[]{COL_EMERALD, COL_CYAN},
+                isTvDevice ? COL_AMBER : Color.TRANSPARENT));
         btnManageHome.setPadding(dp(12), dp(6), dp(12), dp(6));
         btnManageHome.setMinHeight(dp(SUBHEADER_BTN_HEIGHT_DP));
         btnManageHome.setMinimumHeight(dp(SUBHEADER_BTN_HEIGHT_DP));
@@ -887,6 +900,18 @@ public class CastRemoteActivity extends AppCompatActivity {
         manageHomeLp.topMargin = dp(10);
         btnManageHome.setLayoutParams(manageHomeLp);
         btnManageHome.setOnClickListener(v -> {
+            if (isTelevisionDevice()) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Google Home Sign-In on Android TV / Projector")
+                        .setMessage("Google's Home Mobile SDK consent screen is only shipped by Google on Android phones and tablets, not on Android TV / projector OS.\n\nOn this projector, use Wi-Fi discovery and 'Pair TV Remote' below. For Google Home & Nest Thermostat control, use G-Utils on your Android phone.")
+                        .setPositiveButton("OK", null)
+                        .setNeutralButton("Try Anyway", (d, w) -> {
+                            setStatus("Opening Google Home device & room selector...");
+                            syncGoogleHomeDevices(true, true);
+                        })
+                        .show();
+                return;
+            }
             setStatus("Opening Google Home device & room selector...");
             syncGoogleHomeDevices(true, true);
         });

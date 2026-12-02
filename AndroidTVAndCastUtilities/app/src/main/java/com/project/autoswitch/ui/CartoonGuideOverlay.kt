@@ -18,7 +18,9 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -118,6 +120,7 @@ object CartoonGuideOverlay {
             setLayerType(LAYER_TYPE_SOFTWARE, null)
             isClickable = true
             isFocusable = true
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
 
             // Comic speech-bubble card
             bubbleCard = LinearLayout(activity).apply {
@@ -226,6 +229,27 @@ object CartoonGuideOverlay {
 
         private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_BACK -> {
+                        onFinish()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                        val focused = findFocus()
+                        if (focused != null && focused !== this) {
+                            focused.performClick()
+                        } else {
+                            btnNext.performClick()
+                        }
+                        return true
+                    }
+                }
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
         private fun makeComicButton(label: String, bgHex: String, textHex: String, onClick: () -> Unit): TextView =
             TextView(activity).apply {
                 text = label
@@ -233,12 +257,24 @@ object CartoonGuideOverlay {
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
+                val focusedBg = GradientDrawable().apply {
+                    setColor(Color.parseColor(bgHex))
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(3), Color.parseColor("#FDE047"))
+                }
+                val normalBg = GradientDrawable().apply {
                     setColor(Color.parseColor(bgHex))
                     cornerRadius = dp(10).toFloat()
                     setStroke(dp(2), Color.parseColor("#0A0E17"))
                 }
+                background = StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_focused), focusedBg)
+                    addState(intArrayOf(android.R.attr.state_pressed), focusedBg)
+                    addState(intArrayOf(), normalBg)
+                }
                 setPadding(dp(12), dp(8), dp(12), dp(8))
+                isFocusable = true
+                isClickable = true
                 setOnClickListener { onClick() }
             }
 
@@ -249,6 +285,7 @@ object CartoonGuideOverlay {
             counterTv.text = "Guide Bot · Tip ${stepIndex + 1} of ${steps.size}"
             btnPrev.visibility = if (stepIndex == 0) View.INVISIBLE else View.VISIBLE
             btnNext.text = if (stepIndex == steps.size - 1) "Got It! 🎉" else "Next ▶"
+            btnNext.post { btnNext.requestFocus() }
 
             // Compute spotlight rectangle around targetView in overlay coordinates
             val target = step.targetView

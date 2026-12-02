@@ -870,6 +870,23 @@ class NestMonitorActivity : AppCompatActivity() {
         return input
     }
 
+    private fun focusableRoundedBg(fillHex: String, radiusDp: Int = 8): android.graphics.drawable.StateListDrawable {
+        val focused = GradientDrawable().apply {
+            setColor(Color.parseColor(fillHex))
+            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(2), Color.parseColor("#00FFFF"))
+        }
+        val normal = GradientDrawable().apply {
+            setColor(Color.parseColor(fillHex))
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), focused)
+            addState(intArrayOf(android.R.attr.state_pressed), focused)
+            addState(intArrayOf(), normal)
+        }
+    }
+
     private fun makeCompactPill(text: String, bgHex: String, textHex: String, onClick: () -> Unit): TextView =
         TextView(this).apply {
             this.text = text
@@ -877,8 +894,10 @@ class NestMonitorActivity : AppCompatActivity() {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            background = roundedBg(bgHex, null, 8)
+            background = focusableRoundedBg(bgHex, 8)
             setPadding(dp(10), dp(6), dp(10), dp(6))
+            isFocusable = true
+            isClickable = true
             setOnClickListener { onClick() }
         }
 
@@ -889,10 +908,12 @@ class NestMonitorActivity : AppCompatActivity() {
             setTextColor(Color.parseColor(textHex))
             textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
-            background = roundedBg(bgHex, null, 8)
+            background = focusableRoundedBg(bgHex, 8)
             minHeight = dp(38)
             minimumHeight = dp(38)
             setPadding(dp(10), dp(6), dp(10), dp(6))
+            isFocusable = true
+            isClickable = true
             setOnClickListener { onClick() }
         }
 
