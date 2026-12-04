@@ -12,6 +12,9 @@ import android.content.SharedPreferences;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -63,6 +66,8 @@ public class SplashActivity extends AppCompatActivity {
     private boolean hasProceeded = false;
     private boolean isFromBoot = false;
     private boolean returnToCaller = false;
+    private int bootAdRetryCount = 0;
+    private Runnable bootNetWaitRunnable;
 
     // HDMI background detection
     private boolean isHardwareReady = false;
@@ -112,6 +117,19 @@ public class SplashActivity extends AppCompatActivity {
         initAndLoadAdMob();
     }
 
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network active = cm.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void initAndLoadAdMob() {
         adContainer.setVisibility(View.INVISIBLE);
         adContainer.setAlpha(0f);
@@ -137,13 +155,23 @@ public class SplashActivity extends AppCompatActivity {
 
             @Override
             public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                Log.w(TAG, "AdMob failed to load: " + loadAdError.getMessage() + ". Proceeding directly.");
+                Log.w(TAG, "AdMob failed to load: " + loadAdError.getMessage());
+                if (isFromBoot && bootAdRetryCount < 1 && !isFinishing() && !isDestroyed() && !hasProceeded) {
+                    bootAdRetryCount++;
+                    Log.d(TAG, "Boot ad transient failure — retrying once after 2s...");
+                    handler.postDelayed(() -> {
+                        if (!isFinishing() && !isDestroyed() && !hasProceeded && adView != null) {
+                            adView.loadAd(new AdRequest.Builder().build());
+                        }
+                    }, 2000);
+                    return;
+                }
                 cancelAdLoadTimeout();
                 proceedToDestination();
             }
         });
 
-        // Safety Timeout: 7.0s so cold WebView + MobileAds startup on a fresh install never skips the ad
+        // Safety Timeout: 12s on cold boot (allows Wi-Fi + AdMob to come online), 7s on normal open
         adLoadTimeoutRunnable = new Runnable() {
             @Override
             public void run() {
@@ -151,25 +179,33 @@ public class SplashActivity extends AppCompatActivity {
                 proceedToDestination();
             }
         };
-        handler.postDelayed(adLoadTimeoutRunnable, 7000);
+        handler.postDelayed(adLoadTimeoutRunnable, isFromBoot ? 12000 : 7000);
 
         final boolean[] requested = new boolean[]{false};
-        MobileAds.initialize(this, initializationStatus -> {
-            Log.d(TAG, "MobileAds initialized.");
-            handler.post(() -> {
-                if (!requested[0] && !isFinishing() && !isDestroyed() && !hasProceeded) {
-                    requested[0] = true;
-                    adView.loadAd(new AdRequest.Builder().build());
+        final Runnable requestAdWhenReady = new Runnable() {
+            private int netWaitAttempts = 0;
+
+            @Override
+            public void run() {
+                if (requested[0] || isFinishing() || isDestroyed() || hasProceeded || adView == null) return;
+                // On cold projector boot, wait up to 7s for Wi-Fi/Ethernet to come up before requesting ad
+                if (isFromBoot && !isNetworkAvailable() && netWaitAttempts < 14) {
+                    netWaitAttempts++;
+                    bootNetWaitRunnable = this;
+                    handler.postDelayed(this, 500);
+                    return;
                 }
-            });
-        });
-        // Fallback kick if MobileAds callback is delayed > 1.2s
-        handler.postDelayed(() -> {
-            if (!requested[0] && !isFinishing() && !isDestroyed() && !hasProceeded) {
                 requested[0] = true;
                 adView.loadAd(new AdRequest.Builder().build());
             }
-        }, 1200);
+        };
+
+        MobileAds.initialize(this, initializationStatus -> {
+            Log.d(TAG, "MobileAds initialized.");
+            handler.post(requestAdWhenReady);
+        });
+        // Fallback kick if MobileAds callback is delayed > 1.2s
+        handler.postDelayed(requestAdWhenReady, 1200);
     }
 
     private void startAdDisplayCycle() {
@@ -310,6 +346,10 @@ public class SplashActivity extends AppCompatActivity {
         if (hdmiPollRunnable != null) {
             handler.removeCallbacks(hdmiPollRunnable);
             hdmiPollRunnable = null;
+        }
+        if (bootNetWaitRunnable != null) {
+            handler.removeCallbacks(bootNetWaitRunnable);
+            bootNetWaitRunnable = null;
         }
     }
 

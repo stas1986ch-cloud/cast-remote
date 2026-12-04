@@ -55,8 +55,10 @@ public class BootReceiver extends BroadcastReceiver {
             splashIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             splashIntent.putExtra("from_boot", true);
             context.startActivity(splashIntent);
+            // SplashActivity owns the boot ad -> HDMI switch sequence; do not race it with AutoSwitchService.
+            return;
         } catch (Exception e) {
-            Log.w(TAG, "Boot splash launch skipped: " + e.getMessage());
+            Log.w(TAG, "Boot splash launch failed, falling back to AutoSwitchService: " + e.getMessage());
         }
 
         try {
