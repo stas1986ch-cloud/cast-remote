@@ -80,6 +80,7 @@ class ScreenControlApp : Application(), Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityResumed(activity: Activity) {
+        WifiGuardOverlay.attach(activity)
         val now = System.currentTimeMillis()
         val lastAdMs = getSharedPreferences(AD_PREFS, Context.MODE_PRIVATE)
             .getLong(KEY_LAST_AD_MS, 0L)
@@ -112,6 +113,7 @@ class ScreenControlApp : Application(), Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityPaused(activity: Activity) {
+        WifiGuardOverlay.detach(activity)
         if (!activity.isChangingConfigurations && activity !is SplashActivity &&
             activity.javaClass.name.startsWith("com.project.autoswitch.")
         ) {
