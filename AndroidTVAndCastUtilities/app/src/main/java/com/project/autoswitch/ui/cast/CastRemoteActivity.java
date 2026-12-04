@@ -1703,8 +1703,10 @@ public class CastRemoteActivity extends AppCompatActivity {
     }
 
     private void toggleCollapse(DeviceItem dev) {
-        manualExpandOverrides.add(dev.id);
+        // Evaluate current visual state BEFORE adding to manualExpandOverrides,
+        // otherwise OFF devices under autoExpandOnDevices appear expanded on the first tap.
         boolean currentlyExpanded = isDeviceExpanded(dev);
+        manualExpandOverrides.add(dev.id);
         if (currentlyExpanded) {
             collapsedIds.add(dev.id);
         } else {
